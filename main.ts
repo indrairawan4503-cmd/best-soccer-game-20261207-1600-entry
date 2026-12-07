@@ -1,3 +1,13 @@
+// Sunday League Tactics — our make.fun soccer game.
+// This file is the entrypoint that packs the game for judging: it copies
+// the playable files in game/ and the match screenshots in screenshots/
+// into the output folder, then asks the vendored make.fun library to
+// write dossier.json, the summary the judge reads. The game is a
+// Sunday-league kickabout: you pick a side and play a full match of two
+// two-minute halves against the computer, with kickoffs, corners,
+// tackles, stamina and a halftime break; whoever has scored more when
+// the final whistle blows takes the win, and a draw stands as a draw
+// on the full-time screen.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -49,6 +59,28 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- submission summary: my own check after the dossier lands ----
+// Count what was copied, weigh the dossier, and refuse to finish
+// quietly if the dossier busts the competition's 1,572,864-byte cap.
+const DOSSIER_CAP_BYTES = 1572864;
+function countFilesIn(dir: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    total += entry.isDirectory() ? countFilesIn(join(dir, entry.name)) : 1;
+  }
+  return total;
+}
+const dossierPath = join(out, 'dossier.json');
+if (existsSync(dossierPath)) {
+  const gameFileCount = countFilesIn(join(out, 'game'));
+  const screenshotCount = readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  const dossierBytes = lstatSync(dossierPath).size;
+  console.error(`Sunday League Tactics: packed ${gameFileCount} game files and ${screenshotCount} screenshots; dossier.json is ${dossierBytes} bytes.`);
+  if (dossierBytes > DOSSIER_CAP_BYTES) {
+    throw new Error(`Sunday League Tactics: dossier.json is ${dossierBytes} bytes, over the ${DOSSIER_CAP_BYTES}-byte cap — trim the game or the screenshots and run again.`);
+  }
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
